@@ -20,7 +20,7 @@ variable "install_disk" {
 }
 
 variable "install_image" {
-  description = "ロール別のインストールイメージ。qemu-guest-agent と tailscale を含む factory イメージを指定すること。worker は kata-containers も含む。"
+  description = "ロール別のインストールイメージ。qemu-guest-agent と tailscale を含む factory イメージを指定すること。worker は kata-containers と iscsi-tools も含む。"
   type = object({
     controlplane = string
     worker       = string

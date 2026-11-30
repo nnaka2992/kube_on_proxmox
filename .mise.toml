@@ -20,7 +20,8 @@ run = "terraform apply -var-file=env/prod/variables.tfvars"
 [tasks."apply:talos"]
 depends = ["apply:vms"]
 dir = "{{config_root}}/terraform/talos"
-run = "terraform apply -var-file=env/prod/variables.tfvars"
+# 並列だと複数ノードが同時に再起動し、etcd のクォーラムを失う
+run = "terraform apply -parallelism=1 -var-file=env/prod/variables.tfvars"
 
 [tasks.apply]
 depends = ["apply:talos"]

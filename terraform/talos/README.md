@@ -7,7 +7,8 @@ Talos クラスタのマシン設定・ブートストラップを Terraform で
 - `ephemeral.talos_client_configuration`: Talos API のクライアント認証情報を `secrets.yaml` から生成
 - `ephemeral.talos_machine_configuration`: ノードごとのマシン設定を生成。tailscale の
   ExtensionServiceConfig も含む
-- `talos_machine_configuration_apply`: 各ノードへ設定を適用
+- `talos_machine`: 各ノードへ設定を適用。`install_image` とノードの OS (バージョン・factory スキマティック) が
+  異なれば、drain → アップグレード → 再起動 → uncordon を行う
 - `talos_machine_bootstrap`: 先頭のコントロールプレーンで etcd をブートストラップ
 
 ## 入力の導出
@@ -63,6 +64,9 @@ talosctl --talosconfig talosconfig kubeconfig --nodes 192.168.2.113
 
 ## 注意
 
+- apply は `mise run apply:talos` で行う。`-parallelism=1` でノードを 1 台ずつ処理する。
+- drain は PodDisruptionBudget を守る。退避できない Pod があるノードは 5 分でタイムアウトし、
+  cordon されたまま apply が失敗する。
 - ノードの IP が DHCP で変わった場合は `terraform/vms` を apply (refresh) してから
   本モジュールを apply する。tfvars の修正は不要。先頭のコントロールプレーンの IP が
   変わった場合はエンドポイントも変わるため全ノードの設定が再適用され、
@@ -94,8 +98,8 @@ No modules.
 
 | Name | Type |
 |------|------|
+| [talos_machine.main](https://registry.terraform.io/providers/siderolabs/talos/0.12.0/docs/resources/machine) | resource |
 | [talos_machine_bootstrap.main](https://registry.terraform.io/providers/siderolabs/talos/0.12.0/docs/resources/machine_bootstrap) | resource |
-| [talos_machine_configuration_apply.main](https://registry.terraform.io/providers/siderolabs/talos/0.12.0/docs/resources/machine_configuration_apply) | resource |
 | [terraform_remote_state.network](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/data-sources/remote_state) | data source |
 | [terraform_remote_state.vms](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/data-sources/remote_state) | data source |
 
@@ -104,7 +108,7 @@ No modules.
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | cluster\_name | Talos クラスタ名 | `string` | n/a | yes |
-| install\_image | ロール別のインストールイメージ。qemu-guest-agent と tailscale を含む factory イメージを指定すること。worker は kata-containers も含む。 | <pre>object({<br/>    controlplane = string<br/>    worker       = string<br/>  })</pre> | n/a | yes |
+| install\_image | ロール別のインストールイメージ。qemu-guest-agent と tailscale を含む factory イメージを指定すること。worker は kata-containers と iscsi-tools も含む。 | <pre>object({<br/>    controlplane = string<br/>    worker       = string<br/>  })</pre> | n/a | yes |
 | kubernetes\_version | Kubernetes バージョン (例: 1.36.3) | `string` | n/a | yes |
 | talos\_version | マシン設定の生成に使う Talos バージョン (例: v1.13.9) | `string` | n/a | yes |
 | ts\_authkey | tailscale の認証キー。環境変数 TF\_VAR\_ts\_authkey 経由で設定する | `string` | n/a | yes |

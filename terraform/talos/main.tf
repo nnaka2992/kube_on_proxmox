@@ -244,18 +244,26 @@ ephemeral "talos_machine_configuration" "main" {
   )
 }
 
-# 各ノードへのマシン設定の適用 (旧 talosctl apply-config)。
-resource "talos_machine_configuration_apply" "main" {
+ephemeral "talos_cluster_kubeconfig" "main" {
+  cluster_name    = var.cluster_name
+  endpoint        = local.cluster_endpoint
+  machine_secrets = local.machine_secrets
+}
+
+# 各ノードへのマシン設定の適用と、install_image が変わったときの OS アップグレード
+resource "talos_machine" "main" {
   for_each = toset(local.nodes)
 
-  client_configuration_wo        = ephemeral.talos_client_configuration.main.client_configuration
-  machine_configuration_input_wo = ephemeral.talos_machine_configuration.main[each.key].machine_configuration
-  node                           = local.node_ips[each.key]
+  client_configuration_wo  = ephemeral.talos_client_configuration.main.client_configuration
+  machine_configuration_wo = ephemeral.talos_machine_configuration.main[each.key].machine_configuration
+  kubeconfig_wo            = ephemeral.talos_cluster_kubeconfig.main.kubeconfig_raw
+  node                     = local.node_ips[each.key]
+  image                    = var.install_image[local.node_machine_types[each.key]]
 }
 
 # etcd のブートストラップ (旧 talosctl bootstrap)
 resource "talos_machine_bootstrap" "main" {
-  depends_on = [talos_machine_configuration_apply.main]
+  depends_on = [talos_machine.main]
 
   client_configuration_wo = ephemeral.talos_client_configuration.main.client_configuration
   node                    = local.bootstrap_ip
