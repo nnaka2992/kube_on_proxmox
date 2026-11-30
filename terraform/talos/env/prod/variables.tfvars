@@ -5,6 +5,6 @@ kubernetes_version = "1.36.3"
 install_image = {
   # qemu-guest-agent + tailscale
   controlplane = "factory.talos.dev/installer/7d4c31cbd96db9f90c874990697c523482b2bae27fb4631d5583dcd9c281b1ff:v1.13.9"
-  # 上記 + kata-containers
-  worker = "factory.talos.dev/installer/a3f29a65dfd32b73c76f14eef96ef7588cf08c7d737d24fae9b8216d1ffa5c3d:v1.13.9"
+  # 上記 + kata-containers + iscsi-tools
+  worker = "factory.talos.dev/installer/dbebb76dae96180cbb54a0716af5d44623e8966e07d7d2a99ad48b21399f588c:v1.13.9"
 }
